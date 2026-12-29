@@ -1,6 +1,7 @@
-import { useDeferredValue, useMemo, useRef, useState } from 'react'
-import ResultCard from './ResultCard.jsx'
-import { checkList, MAX_ITEMS } from './rules/cin.js'
+import { useCallback, useState } from 'react'
+import { fullLength } from './boxes.js'
+import NumberRow from './NumberRow.jsx'
+import { checkNumber, MAX_ITEMS, splitList } from './rules/cin.js'
 
 // Sample numbers that show each kind of result.
 const EXAMPLE = [
@@ -12,24 +13,103 @@ const EXAMPLE = [
   'AAC5678',
 ].join('\n')
 
-export default function App() {
-  const [text, setText] = useState('')
-  const [problemsOnly, setProblemsOnly] = useState(false)
-  const input = useRef(null)
-  const deferred = useDeferredValue(text)
-  const { results, skipped } = useMemo(() => checkList(deferred), [deferred])
+let lastId = 0
+const newRow = (text, line) => ({ id: ++lastId, text, line })
 
-  const count = (status) => results.filter((r) => r.status === status).length
+// The list always ends with one empty row, ready for the next number.
+function withBlank(rows) {
+  const last = rows[rows.length - 1]
+  if (last && !last.text) return rows
+  if (rows.length >= MAX_ITEMS) return rows
+  return [...rows, newRow('', last ? last.line + 1 : 1)]
+}
+
+const checked = new WeakMap()
+function check(row) {
+  if (!row.text) return null
+  if (!checked.has(row)) checked.set(row, checkNumber(row.text))
+  return checked.get(row)
+}
+
+export default function App() {
+  const [rows, setRows] = useState(() => withBlank([]))
+  const [skipped, setSkipped] = useState(0)
+  const [focusedId, setFocusedId] = useState(null)
+  const [problemsOnly, setProblemsOnly] = useState(false)
+
+  const firstSeen = new Map()
+  const items = rows.map((row) => {
+    const result = check(row)
+    let repeatOf = null
+    if (result) {
+      repeatOf = firstSeen.get(result.key) ?? null
+      if (repeatOf === null) firstSeen.set(result.key, row.line)
+    }
+    const focused = row.id === focusedId
+    const unfinished = focused && result && result.key.length < fullLength(result.key)
+    return { row, result, repeatOf, focused, counted: result && !unfinished }
+  })
+
+  const done = items.filter((i) => i.counted)
+  const count = (status) => done.filter((i) => i.result.status === status).length
   const invalid = count('invalid')
   const warning = count('warning')
   const problems = invalid + warning
   const filtering = problemsOnly && problems > 0
-  const shown = filtering ? results.filter((r) => r.status !== 'valid') : results
+  const shown = filtering
+    ? items.filter((i) => i.focused || (i.result && i.result.status !== 'valid'))
+    : items
+  const hasNumbers = rows.some((row) => row.text)
 
-  const clear = () => {
-    setText('')
+  const addList = useCallback((current, id, text) => {
+    const pieces = splitList(text)
+    const at = current.findIndex((row) => row.id === id)
+    const before = current.slice(0, at)
+    const after = current.slice(at + 1).filter((row) => row.text)
+    const start = current[at].line
+    const added = pieces.map(({ piece, line }) => newRow(piece, start + line - 1))
+    const shift = added.length ? added[added.length - 1].line - start : 0
+    const all = [...before, ...added, ...after.map((row) => ({ ...row, line: row.line + shift }))]
+    return { rows: withBlank(all.slice(0, MAX_ITEMS)), skipped: Math.max(0, all.length - MAX_ITEMS) }
+  }, [])
+
+  const onType = useCallback((id, text) => {
+    setRows((current) =>
+      withBlank(current.map((row) => (row.id === id ? { ...row, text } : row))),
+    )
+  }, [])
+
+  const onPaste = useCallback((id, event) => {
+    const text = event.clipboardData.getData('text')
+    const input = event.currentTarget
+    // Pasting part of a number into a row works like any text box.
+    if (splitList(text).length < 2 && input.value) return
+    event.preventDefault()
+    setRows((current) => {
+      const next = addList(current, id, text)
+      setSkipped(next.skipped)
+      return next.rows
+    })
+    input.blur()
+  }, [addList])
+
+  const onFocus = useCallback((id) => setFocusedId(id), [])
+  const onBlur = useCallback((id) => {
+    setFocusedId((current) => (current === id ? null : current))
+    // Drop a row the person emptied, but keep the last empty one.
+    setRows((current) => current.filter((row, i) => row.text || i === current.length - 1))
+  }, [])
+  const onEnter = useCallback((input) => {
+    const inputs = [...document.querySelectorAll('.boxes input')]
+    inputs[inputs.indexOf(input) + 1]?.focus()
+  }, [])
+
+  const reset = (list) => {
+    const start = withBlank([])
+    const next = list ? addList(start, start[0].id, list) : { rows: start, skipped: 0 }
+    setRows(next.rows)
+    setSkipped(next.skipped)
     setProblemsOnly(false)
-    input.current.focus()
   }
 
   return (
@@ -37,84 +117,80 @@ export default function App() {
       <header>
         <div className="wrap">
           <h1>CIN and LLPIN checker</h1>
-          <p>Paste your list of company and LLP numbers. Each one is checked as you type.</p>
+          <p>Check company and LLP numbers, one or a whole list.</p>
         </div>
       </header>
 
       <main className="wrap">
-        <section className="entry">
-          <label htmlFor="list">Your numbers, one on each line</label>
-          <textarea
-            id="list"
-            ref={input}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={'L17110MH1973PLC019786\nAAB-1234'}
-            rows={8}
-            spellCheck="false"
-            autoCapitalize="characters"
-            autoCorrect="off"
-            autoComplete="off"
-          />
-          <div className="actions">
-            <button type="button" onClick={() => setText(EXAMPLE)}>Try an example</button>
-            <button type="button" onClick={clear} disabled={!text}>Clear</button>
-          </div>
-          <p className="privacy">
-            Nothing you paste leaves your device. This checks the format only. It does not prove
-            that a company or LLP exists.
-          </p>
-        </section>
+        <p className="how">Type a number in the boxes, or paste your whole list into them.</p>
+        <div className="actions">
+          <button type="button" onClick={() => reset(EXAMPLE)}>Try an example</button>
+          <button type="button" onClick={() => reset('')} disabled={!hasNumbers}>Clear</button>
+        </div>
+        <p className="privacy">
+          Nothing you paste leaves your device. This checks the format only. It does not prove
+          that a company or LLP exists.
+        </p>
 
-        <section className="results">
-          <h2 className="sr-only">Results</h2>
-          {results.length === 0 ? (
-            <div className="empty">
-              <p>Results appear here. A CIN has 21 characters in six parts:</p>
-              <dl>
-                <div><dt>L</dt><dd>Listed (L) or unlisted (U)</dd></div>
-                <div><dt>17110</dt><dd>Industry code</dd></div>
-                <div><dt>MH</dt><dd>State of registration</dd></div>
-                <div><dt>1973</dt><dd>Year of incorporation</dd></div>
-                <div><dt>PLC</dt><dd>Company type</dd></div>
-                <div><dt>019786</dt><dd>Registration number</dd></div>
-              </dl>
-              <p>An LLPIN, for a Limited Liability Partnership, looks like AAB-1234.</p>
-            </div>
-          ) : (
-            <>
-              <div className="summary">
-                <p role="status">
-                  <strong>{results.length} checked:</strong>{' '}
-                  <span className="valid">{count('valid')} correct</span>,{' '}
-                  <span className="warning">{warning} to check</span>,{' '}
-                  <span className="invalid">{invalid} not valid</span>
-                </p>
-                {problems > 0 && (
-                  <label className="filter">
-                    <input
-                      type="checkbox"
-                      checked={problemsOnly}
-                      onChange={(e) => setProblemsOnly(e.target.checked)}
-                    />
-                    Show only problems
-                  </label>
-                )}
-              </div>
-              {skipped > 0 && (
-                <p className="limit">
-                  Only the first {MAX_ITEMS.toLocaleString('en-IN')} were checked.{' '}
-                  {skipped.toLocaleString('en-IN')} were left out, so check those separately.
-                </p>
-              )}
-              <ul>
-                {shown.map((result) => (
-                  <ResultCard key={result.id} result={result} open={results.length <= 10} />
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
+        {done.length > 0 && (
+          <div className="summary">
+            <p role="status">
+              <strong>{done.length} checked:</strong>{' '}
+              <span className="valid">{count('valid')} correct</span>,{' '}
+              <span className="warning">{warning} to check</span>,{' '}
+              <span className="invalid">{invalid} not valid</span>
+            </p>
+            {problems > 0 && (
+              <label className="filter">
+                <input
+                  type="checkbox"
+                  checked={problemsOnly}
+                  onChange={(e) => setProblemsOnly(e.target.checked)}
+                />
+                Show only problems
+              </label>
+            )}
+          </div>
+        )}
+        {skipped > 0 && (
+          <p className="limit">
+            Only the first {MAX_ITEMS.toLocaleString('en-IN')} were checked.{' '}
+            {skipped.toLocaleString('en-IN')} were left out, so check those separately.
+          </p>
+        )}
+
+        <ul className="list">
+          {shown.map(({ row, result, repeatOf, focused }) => (
+            <NumberRow
+              key={row.id}
+              row={row}
+              result={result}
+              repeatOf={repeatOf}
+              focused={focused}
+              open={rows.length <= 11}
+              onType={onType}
+              onPaste={onPaste}
+              onFocus={onFocus}
+              onBlur={onBlur}
+              onEnter={onEnter}
+            />
+          ))}
+        </ul>
+
+        {!hasNumbers && (
+          <div className="empty">
+            <p>A CIN has 21 characters in six parts:</p>
+            <dl>
+              <div><dt>L</dt><dd>Listed (L) or unlisted (U)</dd></div>
+              <div><dt>17110</dt><dd>Industry code</dd></div>
+              <div><dt>MH</dt><dd>State of registration</dd></div>
+              <div><dt>1973</dt><dd>Year of incorporation</dd></div>
+              <div><dt>PLC</dt><dd>Company type</dd></div>
+              <div><dt>019786</dt><dd>Registration number</dd></div>
+            </dl>
+            <p>An LLPIN, for a Limited Liability Partnership, looks like AAB-1234.</p>
+          </div>
+        )}
       </main>
     </>
   )

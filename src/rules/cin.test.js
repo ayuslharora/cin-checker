@@ -33,6 +33,10 @@ describe('a correct company number', () => {
     expect(r.notes.length).toBeGreaterThan(0)
   })
 
+  it('accepts a number written with dashes between its parts', () => {
+    expect(check('L-17110-MH-1973-PLC-019786').value).toBe(GOOD)
+  })
+
   it('splits into six parts that join back to the number', () => {
     const r = check(GOOD)
     expect(r.parts.map((p) => p.text)).toEqual(['L', '17110', 'MH', '1973', 'PLC', '019786'])
@@ -75,6 +79,23 @@ describe('every part explains itself', () => {
     expect(meanings(r).year).toMatch(/wrong/i)
     expect(meanings(r).state).toBe('Maharashtra')
     expect(r.summary).toBeNull()
+  })
+})
+
+describe('a wrong part says exactly what is wrong in it', () => {
+  it('in a company number', () => {
+    const m = meanings(check('X17110MH19O3PLC000000'))
+    expect(m.listing).toBe('Wrong: Character 1 should be L or U, but it is “X”.')
+    expect(m.year).toBe('Wrong: Character 11 should be a digit, but it is the letter O. Did you mean zero?')
+    expect(m.number).toMatch(/^Wrong: .*cannot be 000000/)
+  })
+
+  it('lists every wrong character in the part', () => {
+    expect(meanings(check(withAt(8, '19OO'))).year.split('\n')).toHaveLength(2)
+  })
+
+  it('in a partnership number', () => {
+    expect(meanings(check('AAB-12O4')).digits).toMatch(/^Wrong: Character 7 .*letter O/)
   })
 })
 

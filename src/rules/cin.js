@@ -3,6 +3,8 @@
 // There is no official published list of the codes, so an unknown state code or
 // company type is a warning, not an error.
 
+import { industryMeaning } from './industries.js'
+
 export const MAX_ITEMS = 1000
 const CIN_LENGTH = 21
 const EARLIEST_YEAR = 1850
@@ -51,6 +53,9 @@ const FULL_CIN = /^[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}$/
 const LOOKS_LIKE_DIGIT = { O: 'zero', Q: 'zero', I: 'one', L: 'one', Z: 'two', S: 'five', B: 'eight' }
 const LOOKS_LIKE_LETTER = { 0: 'O', 1: 'I', 5: 'S', 8: 'B' }
 
+// What to say beside a part that has these problems.
+const whatIsWrong = (problems) => `Wrong: ${problems.map((p) => p.message).join('\n')}`
+
 const problem = (message, start = null, end = null) => ({ message, start, end })
 
 function wrongCharacter(char, position, wanted) {
@@ -79,7 +84,9 @@ function tidy(raw) {
     .replace(/[\u200B-\u200D\uFEFF]/g, '')
     .replace(/^(?:\d{1,4}[.)]\s+|[•*\-–]\s+)/, '')
     .replace(/^["'“”‘’]+|["'“”‘’.:]+$/g, '')
-  const value = unwrapped.replace(/\s+/g, '').replace(/[‐‑‒–—−]/g, '-').toUpperCase()
+  let value = unwrapped.replace(/\s+/g, '').replace(/[‐‑‒–—−]/g, '-').toUpperCase()
+  // A company number copied with dashes between its parts.
+  if (/^[LU]-?\d/.test(value)) value = value.replaceAll('-', '')
   const notes = []
   if (value !== trimmed) {
     notes.push('We tidied this first (spaces, small letters or extra marks).')
@@ -150,7 +157,7 @@ function checkCompany(value, currentYear) {
         warn(`We don't recognise the company type ${text}. Our list may be incomplete, so please check it.`)
       }
     } else if (key === 'industry') {
-      part.meaning = 'Code for the main business when it registered (we only check it is 5 digits)'
+      part.meaning = industryMeaning(text)
     } else if (key === 'number') {
       if (text === '000000') {
         fail(problem('The registration number (last 6 digits) cannot be 000000.', start, end))
@@ -158,7 +165,9 @@ function checkCompany(value, currentYear) {
         part.meaning = 'Number given by the Registrar of Companies'
       }
     }
-    if (part.status === 'bad') part.meaning = 'This part is wrong'
+    if (part.status === 'bad') {
+      part.meaning = whatIsWrong(errors.filter((e) => e.start >= start && e.start < end))
+    }
     return part
   })
 
@@ -195,12 +204,12 @@ function checkPartnership(value) {
   }
 
   const part = (key, label, start, end, meaning) => {
-    const wrong = errors.some((e) => e.start !== null && e.start >= start && e.start < end)
+    const wrong = errors.filter((e) => e.start !== null && e.start >= start && e.start < end)
     return {
       key, label, start, end,
       text: value.slice(start, end),
-      status: wrong ? 'bad' : 'ok',
-      meaning: wrong ? 'This part is wrong' : meaning,
+      status: wrong.length ? 'bad' : 'ok',
+      meaning: wrong.length ? whatIsWrong(wrong) : meaning,
     }
   }
   const shaped = /^[A-Z0-9]{3}-[A-Z0-9]{4}$/.test(value)
@@ -244,13 +253,18 @@ export function checkNumber(raw, currentYear = new Date().getFullYear()) {
   return { ...found, status, notes, value: shorten(value), input: shorten(raw.trim()), key: value }
 }
 
-export function checkList(text, currentYear = new Date().getFullYear()) {
-  const items = text.split(/\r\n|\r|\n/).flatMap((lineText, index) =>
+// Splits pasted text into numbers, remembering which line each came from.
+export function splitList(text) {
+  return text.split(/\r\n|\r|\n/).flatMap((lineText, index) =>
     lineText
       .split(/[,;\t]/)
       .filter((piece) => piece.trim())
       .map((piece) => ({ piece, line: index + 1 })),
   )
+}
+
+export function checkList(text, currentYear = new Date().getFullYear()) {
+  const items = splitList(text)
 
   const firstSeen = new Map()
   const results = items.slice(0, MAX_ITEMS).map(({ piece, line }, id) => {

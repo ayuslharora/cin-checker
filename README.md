@@ -25,7 +25,9 @@ Choices worth knowing:
 - Format only. A valid result does not mean the company exists.
 - No official list of state or company type codes was found, so unknown codes are
   warnings, not errors. Older and newer spellings (for example UR and UT) are both accepted.
-- The industry code is only checked to be five digits.
+- The industry code is checked to be five digits. Its name is looked up from the first two
+  digits in `src/rules/industries.js`. The 2004 and 2008 industry lists disagree, so the
+  page shows the name from both.
 - At most 1,000 numbers are checked at once.
 
 ## Later

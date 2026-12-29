@@ -3,6 +3,7 @@ import { fullLength } from './boxes.js'
 import Guide from './Guide.jsx'
 import NumberRow from './NumberRow.jsx'
 import { checkNumber, MAX_ITEMS, splitList } from './rules/cin.js'
+import { downloadCsv } from './spreadsheet.js'
 
 // Sample numbers that show each kind of result.
 const EXAMPLE = [
@@ -105,6 +106,9 @@ export default function App() {
     inputs[inputs.indexOf(input) + 1]?.focus()
   }, [])
 
+  const download = () =>
+    downloadCsv(done.map(({ row, result, repeatOf }) => ({ line: row.line, result, repeatOf })))
+
   const reset = (list) => {
     const start = withBlank([])
     const next = list ? addList(start, start[0].id, list) : { rows: start, skipped: 0 }
@@ -151,6 +155,7 @@ export default function App() {
                 Show only problems
               </label>
             )}
+            <button type="button" onClick={download}>Download for Excel</button>
           </div>
         )}
         {skipped > 0 && (

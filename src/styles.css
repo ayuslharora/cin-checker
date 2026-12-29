@@ -96,7 +96,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .codes tbody tr + tr > * { border-top: 1px solid var(--rule); }
 .codes tbody th { font: 500 1rem var(--mono); }
 
-.summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
+.summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
 .summary .valid { color: var(--ok); }
 .summary .warning { color: var(--warn); }
 .summary .invalid { color: var(--bad); }

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { fullLength } from './boxes.js'
+import { boxGroups, fullLength } from './boxes.js'
 import Guide from './Guide.jsx'
 import NumberRow from './NumberRow.jsx'
 import { checkNumber, MAX_ITEMS, splitList } from './rules/cin.js'
@@ -31,6 +31,21 @@ function check(row) {
   if (!row.text) return null
   if (!checked.has(row)) checked.set(row, checkNumber(row.text))
   return checked.get(row)
+}
+
+// Decoration only: rows of number boxes behind the title.
+function Pattern() {
+  return (
+    <div className="pattern" aria-hidden="true">
+      {[0, 1, 2, 3].map((row) => (
+        <div key={row}>
+          {boxGroups('').map((group) => (
+            <span key={group[0]}>{group.map((at) => <i key={at} />)}</span>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export default function App() {
@@ -120,6 +135,7 @@ export default function App() {
   return (
     <>
       <header>
+        <Pattern />
         <div className="wrap">
           <h1>CIN and LLPIN checker</h1>
           <p>Check company and LLP numbers, one or a whole list.</p>
@@ -127,61 +143,64 @@ export default function App() {
       </header>
 
       <main className="wrap">
-        <p className="how">Type a number in the boxes, or paste your whole list into them.</p>
-        <div className="actions">
-          <button type="button" onClick={() => reset(EXAMPLE)}>Try an example</button>
-          <button type="button" onClick={() => reset('')} disabled={!hasNumbers}>Clear</button>
-        </div>
-        <p className="privacy">
-          Nothing you paste leaves your device. This checks the format only. It does not prove
-          that a company or LLP exists.
-        </p>
-
-        {done.length > 0 && (
-          <div className="summary">
-            <p role="status">
-              <strong>{done.length} checked:</strong>{' '}
-              <span className="valid">{count('valid')} correct</span>,{' '}
-              <span className="warning">{warning} to check</span>,{' '}
-              <span className="invalid">{invalid} not valid</span>
-            </p>
-            {problems > 0 && (
-              <label className="filter">
-                <input
-                  type="checkbox"
-                  checked={problemsOnly}
-                  onChange={(e) => setProblemsOnly(e.target.checked)}
-                />
-                Show only problems
-              </label>
-            )}
-            <button type="button" onClick={download}>Download for Excel</button>
+        <div className="sheet">
+          <p className="how">Type a number in the boxes, or paste your whole list into them.</p>
+          <div className="actions">
+            <button type="button" onClick={() => reset(EXAMPLE)}>Try an example</button>
+            <button type="button" className="quiet" onClick={() => reset('')} disabled={!hasNumbers}>Clear</button>
           </div>
-        )}
-        {skipped > 0 && (
-          <p className="limit">
-            Only the first {MAX_ITEMS.toLocaleString('en-IN')} were checked.{' '}
-            {skipped.toLocaleString('en-IN')} were left out, so check those separately.
+          <p className="privacy">
+            Nothing you paste leaves your device. This checks the format only. It does not prove
+            that a company or LLP exists.
           </p>
-        )}
 
-        <ul className="list">
-          {shown.map(({ row, result, repeatOf, focused }) => (
-            <NumberRow
-              key={row.id}
-              row={row}
-              result={result}
-              repeatOf={repeatOf}
-              focused={focused}
-              open={rows.length <= 11}
-              onType={onType}
-              onPaste={onPaste}
-              onFocus={onFocus}
-              onBlur={onBlur}
-              onEnter={onEnter}
-            />
-          ))}
-        </ul>
+          {done.length > 0 && (
+            <div className="summary">
+              <p role="status">
+                <strong>{done.length} checked</strong>{' '}
+                <span className="valid">{count('valid')} correct</span>{' '}
+                <span className="warning">{warning} to check</span>{' '}
+                <span className="invalid">{invalid} not valid</span>
+              </p>
+              {problems > 0 && (
+                <label className="filter">
+                  <input
+                    type="checkbox"
+                    checked={problemsOnly}
+                    onChange={(e) => setProblemsOnly(e.target.checked)}
+                  />
+                  Show only problems
+                </label>
+              )}
+              <button type="button" className="main-action" onClick={download}>Download for Excel</button>
+            </div>
+          )}
+          {skipped > 0 && (
+            <p className="limit">
+              Only the first {MAX_ITEMS.toLocaleString('en-IN')} were checked.{' '}
+              {skipped.toLocaleString('en-IN')} were left out, so check those separately.
+            </p>
+          )}
+
+          <ul className="list">
+            {shown.map(({ row, result, repeatOf, focused }) => (
+              <NumberRow
+                key={row.id}
+                row={row}
+                result={result}
+                repeatOf={repeatOf}
+                focused={focused}
+                open={rows.length <= 11}
+                onType={onType}
+                onPaste={onPaste}
+                onFocus={onFocus}
+                onBlur={onBlur}
+                onEnter={onEnter}
+              />
+            ))}
+          </ul>
+
+        </div>
 
         <Guide />
       </main>

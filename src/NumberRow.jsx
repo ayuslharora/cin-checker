@@ -45,7 +45,7 @@ function BoxInput({ value, result, showMarks, focused, label, handlers }) {
             const dash = group.length === 1 && at === 3 && (char === '' || char === '-')
             return (
               <span
-                className={`${dash ? 'dash' : 'box'}${tone(at)}${focused && at === active ? ' active' : ''}`}
+                className={`${dash ? 'dash' : char ? 'box full' : 'box'}${tone(at)}${focused && at === active ? ' active' : ''}`}
                 data-at={at}
                 key={at}
               >

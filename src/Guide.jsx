@@ -86,7 +86,7 @@ function Part({ name, index, size, children }) {
   return (
     <li>
       <h3>{name} <SizeHint index={index} size={size} /></h3>
-      {children}
+      <div>{children}</div>
     </li>
   )
 }

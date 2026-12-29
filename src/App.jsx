@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { fullLength } from './boxes.js'
+import Guide from './Guide.jsx'
 import NumberRow from './NumberRow.jsx'
 import { checkNumber, MAX_ITEMS, splitList } from './rules/cin.js'
 
@@ -177,20 +178,7 @@ export default function App() {
           ))}
         </ul>
 
-        {!hasNumbers && (
-          <div className="empty">
-            <p>A CIN has 21 characters in six parts:</p>
-            <dl>
-              <div><dt>L</dt><dd>Listed (L) or unlisted (U)</dd></div>
-              <div><dt>17110</dt><dd>Industry code</dd></div>
-              <div><dt>MH</dt><dd>State of registration</dd></div>
-              <div><dt>1973</dt><dd>Year of incorporation</dd></div>
-              <div><dt>PLC</dt><dd>Company type</dd></div>
-              <div><dt>019786</dt><dd>Registration number</dd></div>
-            </dl>
-            <p>An LLPIN, for a Limited Liability Partnership, looks like AAB-1234.</p>
-          </div>
-        )}
+        <Guide />
       </main>
     </>
   )

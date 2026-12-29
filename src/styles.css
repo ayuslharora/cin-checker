@@ -49,10 +49,52 @@ button:disabled { opacity: 0.45; cursor: default; }
 :focus-visible { outline: 3px solid #e59500; outline-offset: 2px; }
 .privacy { margin: 0.75rem 0 1rem; font-size: 0.9rem; color: var(--muted); }
 
-.empty { border: 2px dashed var(--rule); border-radius: 6px; padding: 1.25rem; margin-top: 1rem; }
-.empty dl { margin: 1rem 0; }
-.empty dl div { display: flex; gap: 0.75rem; align-items: baseline; padding: 0.3rem 0; }
-.empty dt { font: 500 1rem var(--mono); width: 5rem; flex: none; }
+.guide { margin-top: 2.5rem; }
+.guide h2 { margin: 0 0 0.4rem; font-size: 1.35rem; line-height: 1.25; }
+.guide ol { list-style: none; margin: 1rem 0 2rem; padding: 0; }
+.guide li { padding: 1rem 0; border-top: 1px solid var(--rule); }
+.guide h3 { margin: 0 0 0.3rem; font-size: 1.1rem; }
+.guide h3 { position: relative; }
+.hint { margin-left: 0.3rem; font-size: 0.9rem; font-weight: 400; }
+.hint button {
+  min-height: 0;
+  padding: 0.25rem 0.3rem;
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+}
+.hint button:hover:not(:disabled), .hint button[aria-expanded='true'] { background: none; color: var(--ink); }
+.hint-pop {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  padding: 0.7rem 0.8rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid #8a96b3;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgb(20 33 61 / 0.18);
+  pointer-events: none;
+}
+.mini { display: flex; gap: 0.45rem; margin-bottom: 0.45rem; }
+.mini > span { display: flex; gap: 2px; }
+.mini i { width: 0.65rem; height: 1.05rem; background: #e3e8f2; border: 1px solid #a9b4cc; border-radius: 2px; }
+.mini .on i { background: #ff9100; border-color: #b85c00; }
+.guide li p + p { margin-top: 0.4rem; }
+.codes { margin-top: 0.6rem; background: var(--surface); border: 1.5px solid #8a96b3; border-radius: 4px; }
+.codes summary { padding: 0.6rem 0.75rem; }
+.codes-scroll { max-height: 20rem; overflow: auto; border-top: 1px solid var(--rule); }
+.codes table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.95rem; }
+.codes thead th:first-child { width: 4.75rem; }
+.codes th, .codes td { padding: 0.45rem 0.3rem 0.45rem 0.75rem; hyphens: auto; overflow-wrap: break-word; text-align: left; vertical-align: top; }
+.codes thead th { position: sticky; top: 0; background: var(--brand); color: #fff; }
+.codes tbody tr + tr > * { border-top: 1px solid var(--rule); }
+.codes tbody th { font: 500 1rem var(--mono); }
 
 .summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
 .summary .valid { color: var(--ok); }
